@@ -2,6 +2,7 @@
 // Configuration management implementation
 
 #include "config.h"
+#include "c5_uart_markers.h"
 #include "sdlog.h"
 #include "sd_layout.h"
 #include <M5Cardputer.h>
@@ -451,12 +452,35 @@ int Config::sdCsPin() {
 }
 
 void Config::prepareCapLoraGpio() {
+    auto pinInUseByC5 = [](uint8_t pin) {
+        return C5UartMarkers::isCapLoraPinClaimedByC5(
+            c5Config.enabled, c5Config.uartTxPin, c5Config.uartRxPin, pin);
+    };
+
     // GPIO 13 is ESP32-S3 default FSPIQ (MISO) via IOMUX. Even though SD remaps
     // FSPI MISO to G39, the default IOMUX linkage on G13 can disrupt the FSPI
     // peripheral when Serial2 reconfigures G13 as UART TX output.
     // gpio_reset_pin() clears IOMUX function, disconnects peripheral signals,
     // and returns the pin to plain GPIO mode.
-    gpio_reset_pin(static_cast<gpio_num_t>(CapLoraPins::GPS_TX));   // G13
+    const bool g13Cleared = !pinInUseByC5(CapLoraPins::GPS_TX);
+    if (g13Cleared) {
+        gpio_reset_pin(static_cast<gpio_num_t>(CapLoraPins::GPS_TX));   // G13
+    }
+
+    // Preserve EXT14 pins (such as G5/G6) when an enabled C5 coprocessor uses them
+    // for Serial1 UART; otherwise quiesce the SX1262 LoRa SPI pins as before.
+    const bool loraPinsClaimedByC5 =
+        pinInUseByC5(CapLoraPins::LORA_RESET) ||
+        pinInUseByC5(CapLoraPins::LORA_CS) ||
+        pinInUseByC5(CapLoraPins::LORA_BUSY) ||
+        pinInUseByC5(CapLoraPins::LORA_DIO1);
+
+    if (loraPinsClaimedByC5) {
+        Serial.println(g13Cleared
+            ? "[CONFIG] CapLoRa868: G13 IOMUX cleared (SX1262 pins preserved for C5 UART)"
+            : "[CONFIG] CapLoRa868: G13 & SX1262 pins preserved for C5 UART");
+        return;
+    }
 
     // Reset SX1262 LoRa chip to known state. The CapLoRa868 LoRa SPI shares
     // MOSI(G14)/MISO(G39)/SCK(G40) with SD card. After reset the SX1262
@@ -475,7 +499,9 @@ void Config::prepareCapLoraGpio() {
     pinMode(CapLoraPins::LORA_BUSY, INPUT);
     pinMode(CapLoraPins::LORA_DIO1, INPUT);
 
-    Serial.println("[CONFIG] CapLoRa868: SX1262 reset, CS deasserted, G13 IOMUX cleared");
+    Serial.println(g13Cleared
+        ? "[CONFIG] CapLoRa868: SX1262 reset, CS deasserted, G13 IOMUX cleared"
+        : "[CONFIG] CapLoRa868: SX1262 reset, CS deasserted (G13 preserved for C5 UART)");
 }
 
 bool Config::reinitSD() {
