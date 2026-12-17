@@ -992,6 +992,24 @@ void SettingsMenu::saveIfDirty(bool showToast) {
                             C5UartMarkers::hasPinOverlap(
                                 Config::gps().rxPin, Config::gps().txPin,
                                 Config::c5().uartRxPin, Config::c5().uartTxPin);
+        // Determine C5 reconfiguration upfront so an active Serial1 is always
+        // shut down before GPS::init/reinit or CapLoRa GPIO setup touches pins.
+        bool c5Changed = (Config::c5().enabled != origC5Enabled) ||
+                         (Config::c5().uartTxPin != origC5TxPin) ||
+                         (Config::c5().uartRxPin != origC5RxPin) ||
+                         (Config::c5().baudRate != origC5Baud);
+        if (!c5Changed && gpsChanged && Config::c5().enabled) {
+            bool overlapBefore = C5UartMarkers::hasPinOverlap(
+                prevGpsRxPin, prevGpsTxPin,
+                Config::c5().uartRxPin, Config::c5().uartTxPin);
+            if (gpsEnabledChanged || overlapBefore || overlapAfter) {
+                c5Changed = true;
+            }
+        }
+        if (c5Changed) {
+            JanusHog::shutdown();
+        }
+
         if (gpsChanged) {
             origGpsRxPin = Config::gps().rxPin;
             origGpsTxPin = Config::gps().txPin;
@@ -1003,7 +1021,12 @@ void SettingsMenu::saveIfDirty(bool showToast) {
                 if (Config::gps().source == GPSSource::CAP_LORA) {
                     Config::prepareCapLoraGpio();
                 }
-                GPS::reinit(origGpsRxPin, origGpsTxPin, origGpsBaud);
+                // Use GPS::init() when inactive so cold-boot disabled GPS creates its mutex.
+                if (GPS::isActive()) {
+                    GPS::reinit(origGpsRxPin, origGpsTxPin, origGpsBaud);
+                } else {
+                    GPS::init(origGpsRxPin, origGpsTxPin, origGpsBaud);
+                }
                 // Re-verify SD after CapLoRa GPS UART init
                 if (Config::gps().source == GPSSource::CAP_LORA) {
                     Config::reinitSD();
@@ -1018,20 +1041,6 @@ void SettingsMenu::saveIfDirty(bool showToast) {
             }
         }
 
-        // C5 reinit on config change (like GPS pattern), or when a GPS change
-        // alters pin overlap / local-GPS availability for an enabled C5 link.
-        bool c5Changed = (Config::c5().enabled != origC5Enabled) ||
-                         (Config::c5().uartTxPin != origC5TxPin) ||
-                         (Config::c5().uartRxPin != origC5RxPin) ||
-                         (Config::c5().baudRate != origC5Baud);
-        if (!c5Changed && gpsChanged && Config::c5().enabled) {
-            bool overlapBefore = C5UartMarkers::hasPinOverlap(
-                prevGpsRxPin, prevGpsTxPin,
-                Config::c5().uartRxPin, Config::c5().uartTxPin);
-            if (gpsEnabledChanged || overlapBefore || overlapAfter) {
-                c5Changed = true;
-            }
-        }
         if (c5Changed) {
             origC5Enabled = Config::c5().enabled;
             origC5TxPin = Config::c5().uartTxPin;
@@ -1043,7 +1052,6 @@ void SettingsMenu::saveIfDirty(bool showToast) {
                     Display::notify(NoticeKind::STATUS, "C5 REINIT");
                 }
             } else {
-                JanusHog::shutdown();
                 if (showToast) {
                     Display::notify(NoticeKind::STATUS, "C5 DISABLED");
                 }

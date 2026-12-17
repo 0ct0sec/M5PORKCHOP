@@ -165,14 +165,21 @@ void test_parsePorkCapsLine_rejectsInvalidAndHandlesEdges(void) {
     TEST_ASSERT_FALSE(caps.hasGps);
     TEST_ASSERT_EQUAL_STRING("", caps.fw);
 
-    // uint32 overflow saturation path (proto saturates to 255, file_get saturates to non-zero).
+    // uint32 overflow saturation path (2^32 wraps to 0 without saturation, saturates to 255/true).
     TEST_ASSERT_TRUE(C5UartMarkers::parsePorkCapsLine(
-        "pork_caps|proto=429496729599|file_get=4294967296|gps=0|fw=ok", &caps));
+        "pork_caps|proto=4294967296|file_get=4294967296|gps=1|fw=ok", &caps));
     TEST_ASSERT_EQUAL_UINT8(255, caps.proto);
     TEST_ASSERT_TRUE(caps.hasFileGet);
     TEST_ASSERT_TRUE(caps.gpsKnown);
-    TEST_ASSERT_FALSE(caps.hasGps);
+    TEST_ASSERT_TRUE(caps.hasGps);
     TEST_ASSERT_EQUAL_STRING("ok", caps.fw);
+
+    // Reusing `caps` with a legacy line omitting gps= must clear prior gpsKnown/hasGps state.
+    TEST_ASSERT_TRUE(C5UartMarkers::parsePorkCapsLine(
+        "pork_caps|proto=1|file_get=0|fw=legacy", &caps));
+    TEST_ASSERT_FALSE(caps.gpsKnown);
+    TEST_ASSERT_FALSE(caps.hasGps);
+    TEST_ASSERT_EQUAL_STRING("legacy", caps.fw);
 }
 
 void test_shouldStartC5GpsForwarding_skipsWhenLocalGpsActive(void) {
@@ -206,6 +213,10 @@ void test_pinOverlapAndCapLoraProtection(void) {
     // Grove defaults overlap regardless of TX/RX order.
     TEST_ASSERT_TRUE(C5UartMarkers::hasPinOverlap(1, 2, 1, 2));
     TEST_ASSERT_TRUE(C5UartMarkers::hasPinOverlap(2, 1, 1, 2));
+    // Single-pair overlap isolation (a1==b1, a1==b2, a2==b1, a2==b2).
+    TEST_ASSERT_TRUE(C5UartMarkers::hasPinOverlap(13, 5, 13, 15));
+    TEST_ASSERT_TRUE(C5UartMarkers::hasPinOverlap(13, 5, 15, 13));
+    TEST_ASSERT_TRUE(C5UartMarkers::hasPinOverlap(5, 13, 13, 15));
     TEST_ASSERT_TRUE(C5UartMarkers::hasPinOverlap(5, 13, 15, 13));
 
     // CapLoRa pin protection when C5 enabled on EXT14 G5/G6.

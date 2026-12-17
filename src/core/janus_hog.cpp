@@ -592,8 +592,21 @@ void JanusHog::shutdown() {
     c5CoastSnapshot.valid = false;
 
     if (gpsPaused) {
-        if (Config::gps().enabled) {
-            GPS::wake();
+        const GPSConfig gpsCfg = Config::gps();
+        const C5Config c5Cfg = Config::c5();
+        const bool stillOverlaps = c5Cfg.enabled &&
+            C5UartMarkers::hasPinOverlap(
+                c5Cfg.uartTxPin, c5Cfg.uartRxPin, gpsCfg.txPin, gpsCfg.rxPin);
+        if (gpsCfg.enabled && !stillOverlaps) {
+            if (gpsCfg.source == GPSSource::CAP_LORA) {
+                Config::prepareCapLoraGpio();
+            }
+            if (!GPS::isActive()) {
+                GPS::init(gpsCfg.rxPin, gpsCfg.txPin, gpsCfg.baudRate);
+            }
+            if (gpsCfg.source == GPSSource::CAP_LORA) {
+                Config::reinitSD();
+            }
         }
         gpsPaused = false;
     }
@@ -941,6 +954,7 @@ static void enterDisconnected(const char* reason) {
     pktPerSecond = 0;
 
     // GPS forwarding lost — reset state; next pong re-probes pork_caps before deciding
+    caps.valid = false;
     c5GpsPendingStart = false;
     c5GpsRetries = 0;
     if (c5GpsForwarding || c5GpsAwaitingStart || c5GpsConfigSent) {
@@ -1001,6 +1015,16 @@ static void processLine(const char* line) {
         memcpy(caps.fw, parsedCaps.fw, sizeof(caps.fw));
 
         capsProbePending = false;
+        if (caps.gpsKnown && !caps.hasGps && (c5GpsConfigSent || c5GpsAwaitingStart)) {
+            c5GpsConfigSent = false;
+            c5GpsAwaitingStart = false;
+            c5GpsPendingStart = false;
+            c5GpsRetries = 0;
+            if (currentOp == C5Op::NONE) {
+                sendCommand("stop");
+            }
+            C5_LOGF("Late pork_caps reports gps=0; aborting GPS forwarding");
+        }
         C5_LOGF("Caps: proto=%u file_get=%s gps=%s fw=%s",
                 (unsigned)caps.proto,
                 caps.hasFileGet ? "yes" : "no",
