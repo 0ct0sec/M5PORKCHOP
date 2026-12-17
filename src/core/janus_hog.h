@@ -63,6 +63,8 @@ struct C5Capabilities {
     bool    valid;
     bool    hasPorkCaps;    // responds to pork_caps
     bool    hasFileGet;     // supports file_get (base64 framed)
+    bool    gpsKnown;       // true when pork_caps explicitly reported gps=<0|1>
+    bool    hasGps;         // supports start_gps_raw forwarding (meaningful when gpsKnown)
     uint8_t proto;          // protocol version for pork_caps/file_get framing
     char    fw[24];         // short firmware identifier/tag (best-effort)
 };
