@@ -1,71 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="224" viewBox="0 0 1200 224" role="img" aria-labelledby="title description">
 <title id="title">M5PORKCHOP</title>
-<desc id="description">A pixel pig in sunglasses and a gold crown, surrounded by hearts.</desc>
-<rect x="0" y="0" width="1200" height="340" fill="#1b1028"/>
-<defs><pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#6c315e"/></pattern><linearGradient id="fade"><stop stop-color="#1b1028"/><stop offset="1" stop-color="#1b1028" stop-opacity="0"/></linearGradient></defs>
-<rect x="0" y="0" width="1200" height="340" fill="url(#dots)"/>
-<rect x="0" y="0" width="470" height="340" fill="#1b1028"/>
-<rect x="470" y="0" width="430" height="340" fill="url(#fade)"/>
-<circle cx="990" cy="170" r="151" fill="#481c47"/>
-<circle cx="990" cy="170" r="134" fill="#72245c"/>
-<circle cx="990" cy="170" r="116" fill="#982960"/>
-<g transform="translate(830 4) scale(10)" shape-rendering="crispEdges">
-<path fill="#1b1028" d="M4 13V8H9V9H11V10H21V9H23V8H28V13H27V15H28V17H29V23H28V25H26V27H23V28H9V27H6V25H4V23H3V17H4V15H5V13Z"/>
-<path fill="#ff81aa" d="M5 9H8V10H10V11H22V10H24V9H27V13H26V16H27V18H28V23H27V24H25V26H22V27H10V26H7V24H5V23H4V18H5V16H6V13H5Z"/>
-<path fill="#ffbfbd" d="M5 9H8V10H9V11H7V12H6V13H5ZM7 14H9V13H13V14H10V15H8V16H7ZM5 18H6V21H5ZM23 10H26V11H23Z"/>
-<path fill="#db466d" d="M6 11H7V12H9V13H8V14H7V13H6ZM25 11H26V13H25V14H24V13H23V12H25ZM22 13H24V15H22V14H20V13ZM27 18H28V23H27V24H25V26H22V27H10V26H7V24H5V23H4V21H6V23H8V24H11V25H21V24H24V23H26V21H27Z"/>
-<path fill="#1b1028" d="M7 17H13V16H19V17H25V21H24V22H20V21H19V19H13V21H12V22H8V21H7Z"/>
-<path fill="#1b1028" d="M6 16H13V17H19V16H26V18H6Z"/>
-<path fill="#fff0ce" d="M8 18H10V19H9V20H8ZM11 18H12V19H11ZM20 18H22V19H21V20H20ZM23 18H24V19H23Z"/>
-<path fill="#371535" d="M12 21H13V20H19V21H20V22H21V25H20V26H12V25H11V22H12Z"/>
-<path fill="#ffbfbd" d="M13 21H19V22H20V25H12V22H13Z"/>
-<path fill="#fa6e89" d="M12 23H20V25H12Z"/>
-<path fill="#371535" d="M14 22H15V24H14ZM17 22H18V24H17Z"/>
-<path fill="#1b1028" d="M8 4H11V5H12V6H13V5H14V3H15V2H17V3H18V5H19V6H20V5H21V4H24V8H23V12H9V8H8Z"/>
-<path fill="#ffce53" d="M9 5H10V6H11V7H14V6H15V4H17V6H18V7H21V6H22V5H23V8H22V11H10V8H9Z"/>
-<path fill="#fc893c" d="M10 9H22V11H10Z"/>
-<path fill="#fff0ce" d="M10 10H21V11H10ZM9 5H10V8H9ZM15 4H16V6H15Z"/>
-<path fill="#fe3c7f" d="M15 7H17V9H15Z"/>
-<path fill="#ff4271" d="M7 22H10V23H7ZM22 22H25V23H22Z"/>
-</g>
-<g transform="translate(850 147) scale(4)">
-<path fill="#ffce53" d="M-1 -5H1V-2H2V-1H5V1H2V2H1V5H-1V2H-2V1H-5V-1H-2V-2H-1Z"/>
-</g>
-<g transform="translate(942 35) scale(3)">
-<path fill="#ffce53" d="M-1 -5H1V-2H2V-1H5V1H2V2H1V5H-1V2H-2V1H-5V-1H-2V-2H-1Z"/>
-</g>
-<g transform="translate(1140 133) scale(4)">
-<path fill="#ffce53" d="M-1 -5H1V-2H2V-1H5V1H2V2H1V5H-1V2H-2V1H-5V-1H-2V-2H-1Z"/>
-</g>
-<g transform="translate(794 66) scale(2)">
-<path fill="#ffce53" d="M-1 -5H1V-2H2V-1H5V1H2V2H1V5H-1V2H-2V1H-5V-1H-2V-2H-1Z"/>
-</g>
-<g transform="translate(859 242) scale(3)">
-<path fill="#ffce53" d="M-1 -5H1V-2H2V-1H5V1H2V2H1V5H-1V2H-2V1H-5V-1H-2V-2H-1Z"/>
-</g>
-<g transform="translate(1150 265) scale(3)">
-<path fill="#ffce53" d="M-1 -5H1V-2H2V-1H5V1H2V2H1V5H-1V2H-2V1H-5V-1H-2V-2H-1Z"/>
-</g>
-<g transform="translate(1080 26) scale(2)">
-<path fill="#ffce53" d="M-1 -5H1V-2H2V-1H5V1H2V2H1V5H-1V2H-2V1H-5V-1H-2V-2H-1Z"/>
-</g>
-<g transform="translate(686 255) scale(2)">
-<path fill="#ffce53" d="M-1 -5H1V-2H2V-1H5V1H2V2H1V5H-1V2H-2V1H-5V-1H-2V-2H-1Z"/>
-</g>
-<g transform="translate(788 304) scale(3)">
-<path fill="#ffce53" d="M-1 -5H1V-2H2V-1H5V1H2V2H1V5H-1V2H-2V1H-5V-1H-2V-2H-1Z"/>
-</g>
-<g transform="translate(838 63) scale(4)">
-<path fill="#f94f81" d="M0 1H1V0H3V1H4V0H6V1H7V3H6V4H5V5H4V6H3V5H2V4H1V3H0Z"/><path fill="#fff0ce" d="M1 1H2V2H1Z"/>
-</g>
-<g transform="translate(1104 33) scale(5)">
-<path fill="#f94f81" d="M0 1H1V0H3V1H4V0H6V1H7V3H6V4H5V5H4V6H3V5H2V4H1V3H0Z"/><path fill="#fff0ce" d="M1 1H2V2H1Z"/>
-</g>
-<g transform="translate(714 274) scale(5)">
-<path fill="#f94f81" d="M0 1H1V0H3V1H4V0H6V1H7V3H6V4H5V5H4V6H3V5H2V4H1V3H0Z"/><path fill="#fff0ce" d="M1 1H2V2H1Z"/>
-</g>
-<path fill="#ff81aa" d="M56 77L68 55h10L66 77zm17 0l12-22h10L83 77zm17 0l12-22h10l-12 22z"/><text x="129" y="75" font-family="monospace" font-size="25" font-weight="bold" letter-spacing="1" fill="#fff0ce">0CT0</text><text x="207" y="75" font-family="monospace" font-size="25" font-weight="bold" letter-spacing="0" fill="#ff81aa">/</text><text x="242" y="75" font-family="monospace" font-size="23" font-weight="bold" letter-spacing="2.4" fill="#ff81aa">VOLUME ZERO   •   ISSUE 3</text>
-<g transform="translate(64.9 112) skewX(-5) scale(0.9516 1.08)" fill-rule="evenodd">
+<desc id="description">A pink pixel pig in sunglasses and a gold crown.</desc>
+<rect x="0" y="0" width="1200" height="224" fill="#1b1028"/>
+
+<g transform="translate(74 56) skewX(-5) scale(1.052 1.12)" fill-rule="evenodd">
   <path fill="#fff0ce" d="M0 100V0H24L41 49L58 0H82V100H61V43L47 82H35L21 43V100Z" transform="translate(0 0)"/>
   <path fill="#fff0ce" d="M1 0H62V19H21V38H50L64 52V86L50 100H14L0 86V69H21V81H43V57H1Z" transform="translate(91 0)"/>
   <path fill="#ff81aa" d="M0 0H50L64 14V51L50 65H21V100H0ZM21 19V46H43V19Z" transform="translate(164 0)"/>
@@ -77,5 +15,24 @@
   <path fill="#ff81aa" d="M0 14L14 0H50L64 14V86L50 100H14L0 86ZM21 19V81H43V19Z" transform="translate(607 0)"/>
   <path fill="#ff81aa" d="M0 0H50L64 14V51L50 65H21V100H0ZM21 19V46H43V19Z" transform="translate(680 0)"/>
 </g>
-<text x="56" y="282" font-family="monospace" font-size="29" font-weight="bold" letter-spacing="1.3" fill="#fff0ce">M5STACK CARDPUTER  /  ADV</text>
+
+<g transform="translate(920 7) scale(7)" shape-rendering="crispEdges">
+  <path fill="#1b1028" d="M4 13V8H9V9H11V10H21V9H23V8H28V13H27V15H28V17H29V23H28V25H26V27H23V28H9V27H6V25H4V23H3V17H4V15H5V13Z"/>
+  <path fill="#ff81aa" d="M5 9H8V10H10V11H22V10H24V9H27V13H26V16H27V18H28V23H27V24H25V26H22V27H10V26H7V24H5V23H4V18H5V16H6V13H5Z"/>
+  <path fill="#ffbfbd" d="M5 9H8V10H9V11H7V12H6V13H5ZM7 14H9V13H13V14H10V15H8V16H7ZM5 18H6V21H5ZM23 10H26V11H23Z"/>
+  <path fill="#db466d" d="M6 11H7V12H9V13H8V14H7V13H6ZM25 11H26V13H25V14H24V13H23V12H25ZM22 13H24V15H22V14H20V13ZM27 18H28V23H27V24H25V26H22V27H10V26H7V24H5V23H4V21H6V23H8V24H11V25H21V24H24V23H26V21H27Z"/>
+  <path fill="#1b1028" d="M7 17H13V16H19V17H25V21H24V22H20V21H19V19H13V21H12V22H8V21H7Z"/>
+  <path fill="#1b1028" d="M6 16H13V17H19V16H26V18H6Z"/>
+  <path fill="#fff0ce" d="M8 18H10V19H9V20H8ZM11 18H12V19H11ZM20 18H22V19H21V20H20ZM23 18H24V19H23Z"/>
+  <path fill="#371535" d="M12 21H13V20H19V21H20V22H21V25H20V26H12V25H11V22H12Z"/>
+  <path fill="#ffbfbd" d="M13 21H19V22H20V25H12V22H13Z"/>
+  <path fill="#fa6e89" d="M12 23H20V25H12Z"/>
+  <path fill="#371535" d="M14 22H15V24H14ZM17 22H18V24H17Z"/>
+  <path fill="#1b1028" d="M8 4H11V5H12V6H13V5H14V3H15V2H17V3H18V5H19V6H20V5H21V4H24V8H23V12H9V8H8Z"/>
+  <path fill="#ffce53" d="M9 5H10V6H11V7H14V6H15V4H17V6H18V7H21V6H22V5H23V8H22V11H10V8H9Z"/>
+  <path fill="#fc893c" d="M10 9H22V11H10Z"/>
+  <path fill="#fff0ce" d="M10 10H21V11H10ZM9 5H10V8H9ZM15 4H16V6H15Z"/>
+  <path fill="#fe3c7f" d="M15 7H17V9H15Z"/>
+  <path fill="#ff4271" d="M7 22H10V23H7ZM22 22H25V23H22Z"/>
+</g>
 </svg>
