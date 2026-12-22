@@ -138,12 +138,14 @@ static bool        c5GpsConfigSent = false;       // gps_set sent, waiting befor
 static uint32_t    c5GpsConfigSentMs = 0;         // when gps_set was sent
 static uint32_t    c5GpsLastFixMs = 0;
 static uint32_t    c5GpsAwaitingSentMs = 0;       // when start_gps_raw was sent (for timeout)
+static uint8_t     c5GpsRetries = 0;              // bounded retry counter for legacy C5 firmware
 static GPSData     c5CoastSnapshot = {0};         // last known good C5 GPS position for coasting
 static uint32_t    c5CoastStartMs = 0;
 static bool        c5CoastActive = false;
 
 static constexpr uint32_t GPS_AWAITING_TIMEOUT_MS = 10000;   // re-queue if no NMEA in 10s
 static constexpr uint32_t GPS_CONFIG_SETTLE_MS    = 200;     // let gps_set reconfigure before start
+static constexpr uint8_t  GPS_MAX_RETRIES         = 2;       // stop retrying after 2 retries so Auto-Scan runs
 
 // Protocol timing constants
 static constexpr uint32_t PING_INTERVAL_MS      = 2000;
@@ -218,10 +220,13 @@ void JanusHog::init() {
     errorBackoffMs = 5000;
     c5XpAwarded = false;
     gpsPaused = false;
+    c5GpsForwarding = false;
+    c5GpsPendingStart = false;
     c5GpsAwaitingStart = false;
     c5GpsAwaitingSentMs = 0;
     c5GpsConfigSent = false;
     c5GpsConfigSentMs = 0;
+    c5GpsRetries = 0;
     pktPerSecond = 0;
     memset(scanCacheA, 0, sizeof(scanCacheA));
     memset(scanCacheB, 0, sizeof(scanCacheB));
@@ -290,8 +295,7 @@ void JanusHog::init() {
     GPSConfig gpsCfg = Config::gps();
 
     if (gpsCfg.enabled &&
-        (txPin == gpsCfg.txPin || txPin == gpsCfg.rxPin ||
-         rxPin == gpsCfg.txPin || rxPin == gpsCfg.rxPin)) {
+        C5UartMarkers::hasPinOverlap(txPin, rxPin, gpsCfg.txPin, gpsCfg.rxPin)) {
         GPS::sleep();
         gpsPaused = true;
         C5_LOGF("GPS sleeping - C5 pins overlap GPS (TX%d/RX%d vs G%d/G%d)",
@@ -380,15 +384,29 @@ void JanusHog::update() {
                 capsProbePending = false;
             }
 
-            // GPS forwarding phase 1: stop stale reader, configure module type
-            if (c5GpsPendingStart && !c5GpsConfigSent && currentOp == C5Op::NONE) {
-                sendCommand("stop");              // kill any pre-existing GPS reader (wrong baud)
-                sendCommand("gps_set m5stack");  // configure m5stack GPS @ 115200
-                c5GpsConfigSent = true;
-                c5GpsConfigSentMs = now;
-                c5GpsPendingStart = false;
-                Display::notify(NoticeKind::STATUS, "C5 GPS: CFG M5STACK", 1500, NoticeChannel::TOP_BAR);
-                C5_LOGF("GPS module set to m5stack");
+            // GPS forwarding phase 1: wait for pork_caps probe (or 1.5s timeout),
+            // then decide whether to start C5 NMEA forwarding.
+            if (c5GpsPendingStart && !capsProbePending && !c5GpsConfigSent && currentOp == C5Op::NONE) {
+                if (!C5UartMarkers::shouldStartC5GpsForwarding(
+                        Config::gps().enabled, gpsPaused,
+                        caps.valid, caps.gpsKnown, caps.hasGps)) {
+                    c5GpsPendingStart = false;
+                    if (c5GpsRetries > 0) {
+                        sendCommand("stop");  // clean up any earlier start_gps_raw attempt
+                        c5GpsRetries = 0;
+                    }
+                    C5_LOGF("GPS forwarding skipped (localGps=%d paused=%d capsValid=%d gpsKnown=%d hasGps=%d)",
+                            Config::gps().enabled ? 1 : 0, gpsPaused ? 1 : 0,
+                            caps.valid ? 1 : 0, caps.gpsKnown ? 1 : 0, caps.hasGps ? 1 : 0);
+                } else {
+                    sendCommand("stop");              // kill any pre-existing GPS reader (wrong baud)
+                    sendCommand("gps_set m5stack");  // configure m5stack GPS @ 115200
+                    c5GpsConfigSent = true;
+                    c5GpsConfigSentMs = now;
+                    c5GpsPendingStart = false;
+                    Display::notify(NoticeKind::STATUS, "C5 GPS: CFG M5STACK", 1500, NoticeChannel::TOP_BAR);
+                    C5_LOGF("GPS module set to m5stack");
+                }
             }
 
             // GPS forwarding phase 2: start raw NMEA after config settles
@@ -402,13 +420,23 @@ void JanusHog::update() {
                 C5_LOGF("GPS forwarding requested (awaiting NMEA)");
             }
 
-            // GPS awaiting timeout: no NMEA received after start_gps_raw → re-queue
+            // GPS awaiting timeout: no NMEA received after start_gps_raw
             if (c5GpsAwaitingStart && !c5GpsForwarding &&
                 (now - c5GpsAwaitingSentMs >= GPS_AWAITING_TIMEOUT_MS)) {
                 c5GpsAwaitingStart = false;
-                c5GpsPendingStart = true;  // retry
-                Display::notify(NoticeKind::WARNING, "C5 GPS: NO NMEA, RETRY", 2000, NoticeChannel::TOP_BAR);
-                C5_LOGF("GPS forwarding timeout (no NMEA), will retry");
+                if (c5GpsRetries < GPS_MAX_RETRIES) {
+                    c5GpsRetries++;
+                    c5GpsPendingStart = true;  // bounded retry
+                    Display::notify(NoticeKind::WARNING, "C5 GPS: NO NMEA, RETRY", 2000, NoticeChannel::TOP_BAR);
+                    C5_LOGF("GPS forwarding timeout (no NMEA), retry %u/%u",
+                            (unsigned)c5GpsRetries, (unsigned)GPS_MAX_RETRIES);
+                } else {
+                    c5GpsPendingStart = false;
+                    sendCommand("stop");  // stop idle GPS forwarding before 5GHz scans
+                    Display::notify(NoticeKind::STATUS, "C5 GPS: NONE, 5GHZ ONLY", 2000, NoticeChannel::TOP_BAR);
+                    C5_LOGF("GPS forwarding gave up after %u retries; releasing Auto-Scan",
+                            (unsigned)GPS_MAX_RETRIES);
+                }
             }
 
             // Auto-import: after a 5GHz handshake capture, pull the newest C5 handshake to local SD.
@@ -435,7 +463,9 @@ void JanusHog::update() {
             // forward GPS simultaneously ("already running" conflict).
             {
                 uint16_t interval = Config::c5().scanIntervalMs;
-                if (interval > 0 && currentOp == C5Op::NONE && !c5GpsAwaitingStart && !c5GpsConfigSent) {
+                if (interval > 0 && currentOp == C5Op::NONE &&
+                    !capsProbePending && !c5GpsPendingStart &&
+                    !c5GpsAwaitingStart && !c5GpsConfigSent) {
                     if (!firstScanDone || (now - lastAutoScanMs >= interval)) {
                         lastAutoScanMs = now;
                         firstScanDone = true;
@@ -556,12 +586,28 @@ void JanusHog::shutdown() {
     c5GpsConfigSent = false;
     c5GpsConfigSentMs = 0;
     c5GpsAwaitingSentMs = 0;
+    c5GpsRetries = 0;
     memset(&c5GpsData, 0, sizeof(c5GpsData));
     c5CoastActive = false;
     c5CoastSnapshot.valid = false;
 
     if (gpsPaused) {
-        GPS::wake();
+        const GPSConfig gpsCfg = Config::gps();
+        const C5Config c5Cfg = Config::c5();
+        const bool stillOverlaps = c5Cfg.enabled &&
+            C5UartMarkers::hasPinOverlap(
+                c5Cfg.uartTxPin, c5Cfg.uartRxPin, gpsCfg.txPin, gpsCfg.rxPin);
+        if (gpsCfg.enabled && !stillOverlaps) {
+            if (gpsCfg.source == GPSSource::CAP_LORA) {
+                Config::prepareCapLoraGpio();
+            }
+            if (!GPS::isActive()) {
+                GPS::init(gpsCfg.rxPin, gpsCfg.txPin, gpsCfg.baudRate);
+            }
+            if (gpsCfg.source == GPSSource::CAP_LORA) {
+                Config::reinitSD();
+            }
+        }
         gpsPaused = false;
     }
 
@@ -907,12 +953,14 @@ static void enterDisconnected(const char* reason) {
     parsing5GHz = false;
     pktPerSecond = 0;
 
-    // GPS forwarding lost — will re-start on next pong
+    // GPS forwarding lost — reset state; next pong re-probes pork_caps before deciding
+    caps.valid = false;
+    c5GpsPendingStart = false;
+    c5GpsRetries = 0;
     if (c5GpsForwarding || c5GpsAwaitingStart || c5GpsConfigSent) {
         c5GpsForwarding = false;
         c5GpsAwaitingStart = false;
         c5GpsConfigSent = false;
-        c5GpsPendingStart = true;  // re-queue for reconnect
         // Clear cached fix data and reset parser so reconnect starts fresh.
         // Without this, a brief disconnect (<30s) could expose stale coordinates
         // for ~1-2s until new NMEA overwrites the TinyGPSPlus state.
@@ -953,37 +1001,35 @@ static void processLine(const char* line) {
     }
 
     // --- Capabilities probe response ---
-    // Expected (patched) format: pork_caps|proto=<n>|file_get=<0|1>|fw=<tag>
-    if (strncmp(line, "pork_caps|", 10) == 0) {
+    // Expected format: pork_caps|proto=<n>|file_get=<0|1>[|gps=<0|1>]|fw=<tag>
+    C5UartMarkers::PorkCapsParsed parsedCaps;
+    if (C5UartMarkers::parsePorkCapsLine(line, &parsedCaps)) {
         memset(&caps, 0, sizeof(caps));
         caps.valid = true;
         caps.hasPorkCaps = true;
-        caps.proto = 0;
-        caps.hasFileGet = false;
-        caps.fw[0] = '\0';
-
-        const char* p = line + 10;
-        while (p && *p) {
-            const char* next = strchr(p, '|');
-            size_t len = next ? (size_t)(next - p) : strlen(p);
-            if (len > 0) {
-                if (len >= 6 && strncmp(p, "proto=", 6) == 0) {
-                    caps.proto = (uint8_t)atoi(p + 6);
-                } else if (len >= 9 && strncmp(p, "file_get=", 9) == 0) {
-                    caps.hasFileGet = atoi(p + 9) != 0;
-                } else if (len >= 3 && strncmp(p, "fw=", 3) == 0) {
-                    size_t copyLen = len - 3;
-                    if (copyLen >= sizeof(caps.fw)) copyLen = sizeof(caps.fw) - 1;
-                    memcpy(caps.fw, p + 3, copyLen);
-                    caps.fw[copyLen] = '\0';
-                }
-            }
-            p = next ? (next + 1) : nullptr;
-        }
+        caps.proto = parsedCaps.proto;
+        caps.hasFileGet = parsedCaps.hasFileGet;
+        caps.gpsKnown = parsedCaps.gpsKnown;
+        caps.hasGps = parsedCaps.hasGps;
+        static_assert(sizeof(caps.fw) == sizeof(parsedCaps.fw), "C5Capabilities::fw size mismatch");
+        memcpy(caps.fw, parsedCaps.fw, sizeof(caps.fw));
 
         capsProbePending = false;
-        C5_LOGF("Caps: proto=%u file_get=%s fw=%s",
-                (unsigned)caps.proto, caps.hasFileGet ? "yes" : "no", caps.fw[0] ? caps.fw : "?");
+        if (caps.gpsKnown && !caps.hasGps && (c5GpsConfigSent || c5GpsAwaitingStart)) {
+            c5GpsConfigSent = false;
+            c5GpsAwaitingStart = false;
+            c5GpsPendingStart = false;
+            c5GpsRetries = 0;
+            if (currentOp == C5Op::NONE) {
+                sendCommand("stop");
+            }
+            C5_LOGF("Late pork_caps reports gps=0; aborting GPS forwarding");
+        }
+        C5_LOGF("Caps: proto=%u file_get=%s gps=%s fw=%s",
+                (unsigned)caps.proto,
+                caps.hasFileGet ? "yes" : "no",
+                caps.gpsKnown ? (caps.hasGps ? "yes" : "no") : "unknown",
+                caps.fw[0] ? caps.fw : "?");
         return;
     }
 
@@ -1237,9 +1283,10 @@ static void processLine(const char* line) {
             }
             C5_LOGF("Board connected");
 
-            // Auto-start GPS forwarding from C5.
-            // The GPS module may be on the C5's Grove port (not Porkchop's),
-            // so request regardless of local GPS config/pin state.
+            // Queue C5 GPS forwarding decision after pork_caps probe completes.
+            c5GpsRetries = 0;
+            c5GpsAwaitingStart = false;
+            c5GpsConfigSent = false;
             if (!c5GpsForwarding) {
                 c5GpsPendingStart = true;
             }
@@ -1972,6 +2019,7 @@ static void feedNmeaLine(const char* line) {
     if (c5GpsAwaitingStart && !c5GpsForwarding) {
         c5GpsForwarding = true;
         c5GpsAwaitingStart = false;
+        c5GpsRetries = 0;
         Display::notify(NoticeKind::STATUS, "C5 GPS: NMEA FLOWING", 2000, NoticeChannel::TOP_BAR);
         C5_LOGF("GPS forwarding confirmed (NMEA received)");
     }
