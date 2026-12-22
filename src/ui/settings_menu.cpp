@@ -4,6 +4,7 @@
 #include "settings_menu.h"
 #include "display.h"
 #include "../core/config.h"
+#include "../core/c5_uart_markers.h"
 #include "../core/janus_hog.h"
 #include "../core/xp.h"
 #include "../core/sd_layout.h"
@@ -165,8 +166,8 @@ static const EntryData kBleEntries[] = {
 
 static const EntryData kC5Entries[] = {
     {SET_C5_ENABLED, "C5 BOARD", SettingType::TOGGLE, 0, 1, 1, "", "JANUS HOG 5GHZ LINK"},
-    {SET_C5_TX_PIN, "C5 TX PIN", SettingType::VALUE, 1, 46, 1, "", "G2=GROVE DEFAULT"},
-    {SET_C5_RX_PIN, "C5 RX PIN", SettingType::VALUE, 1, 46, 1, "", "G1=GROVE DEFAULT"},
+    {SET_C5_TX_PIN, "C5 TX PIN", SettingType::VALUE, 1, 46, 1, "", "G2=GROVE, G5=EXT14"},
+    {SET_C5_RX_PIN, "C5 RX PIN", SettingType::VALUE, 1, 46, 1, "", "G1=GROVE, G6=EXT14"},
     {SET_C5_BAUD, "C5 BAUD", SettingType::VALUE, 0, 3, 1, "", "UART SPEED"},
     // NOTE: Stored as uint16_t milliseconds (Config::c5().scanIntervalMs), so cap at 65s to avoid overflow.
     {SET_C5_SCAN_INTV, "SCAN INTV", SettingType::VALUE, 0, 65, 5, "S", "0 = MANUAL ONLY"}
@@ -920,6 +921,7 @@ uint8_t SettingsMenu::origGpsRxPin = 0;
 uint8_t SettingsMenu::origGpsTxPin = 0;
 uint32_t SettingsMenu::origGpsBaud = 0;
 uint8_t SettingsMenu::origGpsSource = 0;
+static bool origGpsEnabled = false;
 bool    SettingsMenu::origC5Enabled = false;
 uint8_t SettingsMenu::origC5TxPin = 0;
 uint8_t SettingsMenu::origC5RxPin = 0;
@@ -951,6 +953,7 @@ void SettingsMenu::show() {
     origGpsTxPin = Config::gps().txPin;
     origGpsBaud = Config::gps().baudRate;
     origGpsSource = static_cast<uint8_t>(Config::gps().source);
+    origGpsEnabled = Config::gps().enabled;
     origC5Enabled = Config::c5().enabled;
     origC5TxPin = Config::c5().uartTxPin;
     origC5RxPin = Config::c5().uartRxPin;
@@ -990,21 +993,53 @@ void SettingsMenu::saveIfDirty(bool showToast) {
 
     if (dirtyConfig) {
         uint8_t curSource = static_cast<uint8_t>(Config::gps().source);
+        uint8_t prevGpsRxPin = origGpsRxPin;
+        uint8_t prevGpsTxPin = origGpsTxPin;
+        bool gpsEnabledChanged = (Config::gps().enabled != origGpsEnabled);
         bool gpsChanged = (Config::gps().rxPin != origGpsRxPin) ||
                           (Config::gps().txPin != origGpsTxPin) ||
                           (Config::gps().baudRate != origGpsBaud) ||
-                          (curSource != origGpsSource);
+                          (curSource != origGpsSource) ||
+                          gpsEnabledChanged;
+        bool overlapAfter = Config::c5().enabled && Config::gps().enabled &&
+                            C5UartMarkers::hasPinOverlap(
+                                Config::gps().rxPin, Config::gps().txPin,
+                                Config::c5().uartRxPin, Config::c5().uartTxPin);
+        // Determine C5 reconfiguration upfront so an active Serial1 is always
+        // shut down before GPS::init/reinit or CapLoRa GPIO setup touches pins.
+        bool c5Changed = (Config::c5().enabled != origC5Enabled) ||
+                         (Config::c5().uartTxPin != origC5TxPin) ||
+                         (Config::c5().uartRxPin != origC5RxPin) ||
+                         (Config::c5().baudRate != origC5Baud);
+        if (!c5Changed && gpsChanged && Config::c5().enabled) {
+            bool overlapBefore = C5UartMarkers::hasPinOverlap(
+                prevGpsRxPin, prevGpsTxPin,
+                Config::c5().uartRxPin, Config::c5().uartTxPin);
+            if (gpsEnabledChanged || overlapBefore || overlapAfter) {
+                c5Changed = true;
+            }
+        }
+        if (c5Changed) {
+            JanusHog::shutdown();
+        }
+
         if (gpsChanged) {
             origGpsRxPin = Config::gps().rxPin;
             origGpsTxPin = Config::gps().txPin;
             origGpsBaud = Config::gps().baudRate;
             origGpsSource = curSource;
-            if (Config::gps().enabled) {
-                // Prepare CapLoRa hardware before GPS UART init
+            origGpsEnabled = Config::gps().enabled;
+            if (Config::gps().enabled && !overlapAfter) {
+                // Prepare CapLoRa hardware before GPS UART init (preserves active C5 pins)
                 if (Config::gps().source == GPSSource::CAP_LORA) {
                     Config::prepareCapLoraGpio();
                 }
-                GPS::reinit(origGpsRxPin, origGpsTxPin, origGpsBaud);
+                // Use GPS::init() when inactive so cold-boot disabled GPS creates its mutex.
+                if (GPS::isActive()) {
+                    GPS::reinit(origGpsRxPin, origGpsTxPin, origGpsBaud);
+                } else {
+                    GPS::init(origGpsRxPin, origGpsTxPin, origGpsBaud);
+                }
                 // Re-verify SD after CapLoRa GPS UART init
                 if (Config::gps().source == GPSSource::CAP_LORA) {
                     Config::reinitSD();
@@ -1012,14 +1047,13 @@ void SettingsMenu::saveIfDirty(bool showToast) {
                 if (showToast) {
                     Display::notify(NoticeKind::STATUS, "GPS REINIT");
                 }
+            } else if (gpsEnabledChanged || overlapAfter) {
+                // Either GPS was disabled or its new pins collide with active C5 Serial1.
+                // Keep Serial2 asleep so active C5 UART pins are not transiently stolen.
+                GPS::sleep();
             }
         }
 
-        // C5 reinit on config change (like GPS pattern)
-        bool c5Changed = (Config::c5().enabled != origC5Enabled) ||
-                         (Config::c5().uartTxPin != origC5TxPin) ||
-                         (Config::c5().uartRxPin != origC5RxPin) ||
-                         (Config::c5().baudRate != origC5Baud);
         if (c5Changed) {
             origC5Enabled = Config::c5().enabled;
             origC5TxPin = Config::c5().uartTxPin;
@@ -1031,7 +1065,6 @@ void SettingsMenu::saveIfDirty(bool showToast) {
                     Display::notify(NoticeKind::STATUS, "C5 REINIT");
                 }
             } else {
-                JanusHog::shutdown();
                 if (showToast) {
                     Display::notify(NoticeKind::STATUS, "C5 DISABLED");
                 }

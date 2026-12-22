@@ -1,3 +1,25 @@
+# ![M5PORKCHOP](.github/cover.svg)
+
+<div align="center">
+
+**A Wi-Fi packet sniffer with an RPG inside, for M5Stack Cardputer and Cardputer ADV.**
+
+[Piglet](#the-piglet) · [Cheese](#the-forbidden-cheese-economy) · [Legal](#legal) · [Greetz](#greetz) · [MIT](LICENSE) · **[☕ Buy me a coffee](https://buymeacoffee.com/0ct0)**
+
+</div>
+
+We gave the pig a mood. Then we made the weather depend on it.
+Now it's raining inside a computer with a perfectly good roof.
+
+| Piglet | Weather | Cheese |
+| :--- | :--- | :--- |
+| Judges your battery | Takes it personally | Ranks, trophies and a ledger |
+
+> **Authorized use only.** Use this firmware only on your own systems or with explicit written permission. Some modes transmit and can disrupt nearby devices.
+
+<details>
+<summary><strong>Volume Zero, Issue 3</strong> · Original cover and contents. Yes, that’s a cow.</summary>
+
 ```
                     Volume Zero, Issue 3, Phile 1 of 1
 
@@ -39,13 +61,18 @@
      one of us is wrong. both of us are the barn.)
 
 ```
-```
+
+</details>
+
+## The zine
+
+```text
 +==============================================================+
 |                                                              |
 | [O] OINK MODE     - yoink handshakes. dual-band fangs.       |
 | [D] DO NO HAM     - zero TX. passive recon. zen pig.         |
 | [W] WARHOG        - dual-band wardriving. legs required.     |
-| [H] SPECTRUM      - 2.4 + 5GHz RF. sinc lobes. physics.      | 
+| [H] SPECTRUM      - 2.4 + 5GHz RF. sinc lobes. physics.      |
 | [B] PIGGY BLUES   - BLE spam. YOU DIED. in that order.       |
 | [F] FILE XFER     - web UI. civilization achieved.           |
 | [*] BACON         - fake beacons. via MENU. worth the trip.  |
@@ -60,7 +87,8 @@
 |                                                              |
 +==============================================================+
 ```
-```
+
+```text
 
 --[ 1 - WHAT THE HELL IS THIS
 
@@ -89,27 +117,10 @@
     wink. wink.
 
 
-----[ 1.2 - THE LINEUP (what you're getting into)
+----[ 1.2 - THE PORTRAIT DEPARTMENT
 
-    words are cheap. pixels are evidence.
-
-    THE PIG IN THE FLESH:
-
-    ![PIG PEN](docs/images/porkchop.jpg)
-    *the pigs. awake. judging. 240x135 pixels of unsolicited opinions.*
-
-    THE HARDWARE NAKED:
-
-    ![Cardputer ADV with CapLoRa module](docs/images/hardware_cardputer_adv.jpg)
-    *cardputer ADV + CapLoRa868. GPS + LoRa on a keyboard.*
-    *smaller than your phone. more opinions than your family.*
-
-    ![The full kit - Cardputer + CapLoRa + GPS antenna](docs/images/hardware_full_kit.jpg)
-    *the full loadout. everything the pig needs to judge your neighborhood.*
-
-    (photos missing? we're working on it. the pig doesn't pose for free.
-     the horse refused the photoshoot entirely. barn lighting was wrong.)
-
+    the pig wanted a crown. we put it on the cover.
+    the cow still owns the rights to the original.
 
 ----[ 1.3 - HARDWARE SPECS
 
@@ -608,8 +619,11 @@
     the horse had zero ears and somehow still heard the barn.
     we don't question the horse. we question the heap.
 
-------------------------------------------------------------------------
+```
 
+## The piglet
+
+```text
 --[ 3 - THE PIGLET (mood, avatar, weather)
 
     the pig has feelings. deterministic, simulated feelings.
@@ -727,8 +741,11 @@
     the pig can't negotiate with WiGLE if its brain is fragmented.
     the pig relates to this on several levels.
 
-------------------------------------------------------------------------
+```
 
+## The forbidden cheese economy
+
+```text
 --[ 4 - THE FORBIDDEN CHEESE ECONOMY
 
     "item description: a ledger, bound in pigskin, whose
@@ -1365,8 +1382,11 @@
     key build flags: -Os, -Wl,-zmuldefs (raw frame sanity check override)
     NimBLE: internal RAM only, log level ERROR
 
-------------------------------------------------------------------------
+```
 
+## Legal
+
+```text
 --[ 11 - LEGAL
 
     this section is serious. the pig is serious here.
@@ -1499,8 +1519,11 @@
        - serial output if possible (115200 baud)
        - the pig's last words (they're usually diagnostic)
 
-------------------------------------------------------------------------
+```
 
+## Greetz
+
+```text
 --[ 13 - GREETZ
 
 
@@ -1573,3 +1596,4 @@
     oink.
 
 ==[EOF]==
+```
